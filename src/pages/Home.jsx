@@ -1,7 +1,11 @@
+import { useRef, useCallback } from 'react'
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { Zap, Home as HomeIcon, Building2, Banknote, WifiOff, Wrench, BarChart2, CheckCircle, ArrowRight } from 'lucide-react'
-import HeroCanvas from '../components/HeroCanvas'
+import HeroSection from '../components/HeroSection'
+import ScrollAnimationCanvas from '../components/ScrollAnimationCanvas'
+import OverlayText from '../components/OverlayText'
+import CTASection from '../components/CTASection'
 import StatsStrip from '../components/StatsStrip'
 import ServiceCard from '../components/ServiceCard'
 import TestimonialCarousel from '../components/TestimonialCarousel'
@@ -20,43 +24,29 @@ const services = [
 const differentiators = ['Same-Week Installation Guarantee', 'In-House MNRE Certified Engineers', '25-Year Panel Performance Warranty', 'Zero-Cost Site Assessment']
 
 export default function Home() {
+  // Ref-based progress — no re-renders on scroll
+  const progressRef = useRef(0)
+
+  const handleProgressChange = useCallback((progress) => {
+    progressRef.current = progress
+  }, [])
+
   return (
     <motion.div {...pageTransition}>
-      {/* HERO */}
-      <section style={{
-        position: 'relative', minHeight: '100vh', display: 'flex', alignItems: 'center', overflow: 'hidden',
-        background: 'linear-gradient(135deg, #0B1F3A 0%, #0E2A4F 40%, #0B2E42 70%, #0A3637 100%)',
-      }}>
-        <HeroCanvas />
-        <div style={{ position: 'relative', zIndex: 1, maxWidth: '1280px', margin: '0 auto', padding: '8rem 1.5rem 4rem', width: '100%' }}>
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.2 }}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem 1rem', background: 'rgba(66,165,245,0.12)', border: '1px solid rgba(66,165,245,0.25)', borderRadius: '999px', marginBottom: '1.5rem' }}>
-            <Zap size={14} style={{ color: '#42A5F5' }} />
-            <span style={{ fontSize: '0.8rem', fontWeight: 500, color: '#93C5FD', letterSpacing: '0.02em' }}>India's Most Trusted Solar Partner</span>
-          </motion.div>
+      {/* ======================================
+          SCROLLYTELLING BLOCK (self-contained dark section)
+          ====================================== */}
+      <div style={{ background: '#0a0a0a' }}>
+        <HeroSection />
+        <ScrollAnimationCanvas onProgressChange={handleProgressChange}>
+          <OverlayText progressRef={progressRef} />
+        </ScrollAnimationCanvas>
+        <CTASection />
+      </div>
 
-          <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.35 }}
-            style={{ fontFamily: "'Clash Display', sans-serif", fontSize: 'clamp(2.5rem, 6vw, 5rem)', fontWeight: 700, lineHeight: 1.1, maxWidth: '700px', marginBottom: '1.5rem', color: '#FFFFFF' }}>
-            Powering Tomorrow, Today.
-          </motion.h1>
-
-          <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.5 }}
-            style={{ fontSize: 'clamp(0.95rem, 1.5vw, 1.15rem)', color: 'rgba(255,255,255,0.65)', maxWidth: '560px', lineHeight: 1.8, marginBottom: '2rem' }}>
-            From rooftop to grid — Sureka Solar delivers end-to-end solar energy solutions with certified engineers and a 25-year performance guarantee.
-          </motion.p>
-
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.65 }}
-            style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-            <Link to="/contact" className="btn-primary"><Zap size={16} /> Get Free Quote</Link>
-            <a href="#services" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.85rem 2rem', background: 'transparent', color: '#FFFFFF', fontWeight: 600, fontSize: '0.95rem', border: '1.5px solid rgba(255,255,255,0.25)', borderRadius: '999px', transition: 'all 0.3s ease' }}
-              onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.5)'; e.currentTarget.style.background = 'rgba(255,255,255,0.05)' }}
-              onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.25)'; e.currentTarget.style.background = 'transparent' }}>
-              Explore Solutions <ArrowRight size={16} />
-            </a>
-          </motion.div>
-        </div>
-        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '120px', background: 'linear-gradient(transparent, #FFFFFF)', zIndex: 1 }} />
-      </section>
+      {/* ======================================
+          EXISTING SECTIONS (unchanged, light theme)
+          ====================================== */}
 
       <StatsStrip />
 

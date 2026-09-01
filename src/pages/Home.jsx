@@ -3,7 +3,6 @@ import { motion } from 'framer-motion'
 import { Link, useLocation } from 'react-router-dom'
 import { Zap, Home as HomeIcon, Building2, Banknote, WifiOff, Wrench, BarChart2, CheckCircle, ArrowRight } from 'lucide-react'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import HeroSection from '../components/HeroSection'
 import ScrollAnimationCanvas from '../components/ScrollAnimationCanvas'
 import OverlayText from '../components/OverlayText'
 import CTASection from '../components/CTASection'
@@ -57,7 +56,6 @@ export default function Home() {
           SCROLLYTELLING BLOCK (self-contained dark section)
           ====================================== */}
       <div style={{ background: '#0a0a0a' }}>
-        <HeroSection />
         <ScrollAnimationCanvas onProgressChange={handleProgressChange}>
           <OverlayText progressRef={progressRef} />
         </ScrollAnimationCanvas>

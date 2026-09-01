@@ -266,31 +266,42 @@ export default function ScrollAnimationCanvas({ children, onProgressChange }) {
           width: '100%',
           height: '100vh',
           overflow: 'hidden',
+          background: '#0a0a0a',
+          backgroundImage: 'url(/frames/ezgif-frame-021.jpg)',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat',
         }}
       >
         <canvas
           ref={canvasRef}
           style={{
+            position: 'absolute',
+            inset: 0,
             display: 'block',
             width: '100%',
             height: '100%',
+            zIndex: 1,
           }}
           aria-label="Solar panel installation animation controlled by scroll"
           role="img"
         />
 
-        {/* Subtle vignette overlay for text readability */}
+        {/* Dark vignette overlay for text readability */}
         <div
           style={{
             position: 'absolute',
             inset: 0,
-            background: 'radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.3) 100%)',
+            zIndex: 2,
+            background: 'radial-gradient(ellipse at center, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.65) 100%)',
             pointerEvents: 'none',
           }}
         />
 
         {/* Children (overlay text) rendered on top */}
-        {children}
+        <div style={{ position: 'relative', zIndex: 3, width: '100%', height: '100%' }}>
+          {children}
+        </div>
       </div>
     </div>
   )

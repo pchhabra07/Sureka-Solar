@@ -215,10 +215,17 @@ export default function OverlayText({ progressRef }) {
         {/* Scroll Indicator */}
         <div
           onClick={() => {
-            if (window.__lenis) {
-              window.__lenis.scrollTo(window.innerHeight * 1.2, { duration: 1.2 })
-            } else {
-              window.scrollBy({ top: window.innerHeight * 1.2, behavior: 'smooth' })
+            const container = document.getElementById('scroll-animation-container')
+            if (container) {
+              const containerTop = container.offsetTop
+              const scrollableHeight = container.offsetHeight - window.innerHeight
+              const targetY = containerTop + 0.25 * scrollableHeight
+              const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+              if (window.__lenis) {
+                window.__lenis.scrollTo(targetY, { duration: 2.8, easing: easeInOutCubic })
+              } else {
+                window.scrollTo({ top: targetY, behavior: 'smooth' })
+              }
             }
           }}
           style={{

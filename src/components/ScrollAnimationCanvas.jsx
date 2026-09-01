@@ -148,10 +148,22 @@ export default function ScrollAnimationCanvas({ children, onProgressChange }) {
     }
     window.addEventListener('resize', handleResize)
 
+    const MILESTONES = [0, 0.25, 0.55, 0.85, 1.0]
+    let snapTimeout = null
+    let lastScrollY = window.scrollY
+    let isProgrammatic = false
+
+    // Smooth cubic-bezier easeInOut
+    const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+
     // Scroll handler — uses refs only, no state updates
     const handleScroll = () => {
       const container = containerRef.current
       if (!container) return
+
+      const currentScrollY = window.scrollY
+      const deltaY = currentScrollY - lastScrollY
+      lastScrollY = currentScrollY
 
       const rect = container.getBoundingClientRect()
       const scrollableHeight = container.offsetHeight - window.innerHeight
@@ -164,6 +176,65 @@ export default function ScrollAnimationCanvas({ children, onProgressChange }) {
       // Notify parent via ref (avoids re-render dependency)
       if (onProgressChangeRef.current) {
         onProgressChangeRef.current(fraction)
+      }
+
+      // Milestone auto-snap when scrolling inside the scrollytelling section
+      if (scrolled >= 0 && scrolled <= scrollableHeight) {
+        if (snapTimeout) clearTimeout(snapTimeout)
+
+        snapTimeout = setTimeout(() => {
+          if (isProgrammatic) {
+            isProgrammatic = false
+            return
+          }
+
+          const currentP = progressRef.current
+          const closestMilestone = MILESTONES.reduce((prev, curr) =>
+            Math.abs(curr - currentP) < Math.abs(prev - currentP) ? curr : prev
+          )
+
+          if (Math.abs(currentP - closestMilestone) < 0.02) {
+            return
+          }
+
+          // Determine target milestone based on scroll direction
+          let targetMilestone = closestMilestone
+          for (let i = 0; i < MILESTONES.length - 1; i++) {
+            const mLow = MILESTONES[i]
+            const mHigh = MILESTONES[i + 1]
+            if (currentP >= mLow && currentP <= mHigh) {
+              const span = mHigh - mLow
+              const relPos = (currentP - mLow) / span
+              if (deltaY > 0) {
+                // Scrolling down: if moved > 8% toward next milestone, snap forward
+                targetMilestone = relPos > 0.08 ? mHigh : mLow
+              } else if (deltaY < 0) {
+                // Scrolling up: if moved > 8% backward, snap backward
+                targetMilestone = relPos < 0.92 ? mLow : mHigh
+              }
+              break
+            }
+          }
+
+          const containerTop = container.offsetTop
+          const targetY = containerTop + targetMilestone * scrollableHeight
+
+          isProgrammatic = true
+          if (window.__lenis) {
+            window.__lenis.scrollTo(targetY, {
+              duration: 1.6,
+              easing: easeInOutCubic,
+              onComplete: () => {
+                isProgrammatic = false
+              },
+            })
+          } else {
+            window.scrollTo({ top: targetY, behavior: 'smooth' })
+            setTimeout(() => {
+              isProgrammatic = false
+            }, 1600)
+          }
+        }, 90)
       }
     }
     window.addEventListener('scroll', handleScroll, { passive: true })
@@ -179,7 +250,7 @@ export default function ScrollAnimationCanvas({ children, onProgressChange }) {
         currentFrameRef.current = lerp(
           currentFrameRef.current,
           targetFrameRef.current,
-          0.12
+          0.09
         )
       }
 
@@ -191,6 +262,7 @@ export default function ScrollAnimationCanvas({ children, onProgressChange }) {
     rafRef.current = requestAnimationFrame(animate)
 
     return () => {
+      if (snapTimeout) clearTimeout(snapTimeout)
       window.removeEventListener('resize', handleResize)
       window.removeEventListener('scroll', handleScroll)
       if (rafRef.current) cancelAnimationFrame(rafRef.current)

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 const FRAME_START = 21
 const FRAME_END = 240
 const TOTAL_FRAMES = FRAME_END - FRAME_START + 1 // 220 frames
-const SCROLL_HEIGHT_MULTIPLIER = 5 // 500vh scroll distance
+const SCROLL_HEIGHT_MULTIPLIER = 6.5 // 650vh scroll distance for comfortable reading
 
 function getFramePath(index) {
   const frameNum = FRAME_START + index
@@ -285,17 +285,6 @@ export default function ScrollAnimationCanvas({ children, onProgressChange }) {
           }}
           aria-label="Solar panel installation animation controlled by scroll"
           role="img"
-        />
-
-        {/* Dark vignette overlay for text readability */}
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            zIndex: 2,
-            background: 'radial-gradient(ellipse at center, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.65) 100%)',
-            pointerEvents: 'none',
-          }}
         />
 
         {/* Children (overlay text) rendered on top */}

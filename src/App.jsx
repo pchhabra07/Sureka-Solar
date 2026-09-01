@@ -4,6 +4,7 @@ import { AnimatePresence } from 'framer-motion'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import SplashScreen from './components/SplashScreen'
+import { SmoothScrollProvider } from './components/SmoothScroll'
 
 const Home = lazy(() => import('./pages/Home'))
 const About = lazy(() => import('./pages/About'))
@@ -86,11 +87,15 @@ export default function App() {
 
   useEffect(() => {
     // Scroll to top on route change
-    window.scrollTo(0, 0)
+    if (window.__lenis) {
+      window.__lenis.scrollTo(0, { immediate: true })
+    } else {
+      window.scrollTo(0, 0)
+    }
   }, [location.pathname])
 
   return (
-    <>
+    <SmoothScrollProvider>
       <CustomCursor />
       {showSplash ? (
         <SplashScreen onComplete={() => setShowSplash(false)} />
@@ -112,6 +117,6 @@ export default function App() {
           <Footer />
         </>
       )}
-    </>
+    </SmoothScrollProvider>
   )
 }

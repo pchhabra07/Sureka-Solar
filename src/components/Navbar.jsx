@@ -70,7 +70,13 @@ export default function Navbar() {
     if (path === '/#services') {
       if (location.pathname === '/') {
         const el = document.getElementById('services')
-        if (el) el.scrollIntoView({ behavior: 'smooth' })
+        if (el) {
+          if (window.__lenis) {
+            window.__lenis.scrollTo(el, { offset: -70, duration: 1.2 })
+          } else {
+            el.scrollIntoView({ behavior: 'smooth' })
+          }
+        }
       }
     }
     setMobileOpen(false)

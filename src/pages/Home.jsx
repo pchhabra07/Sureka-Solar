@@ -1,7 +1,8 @@
-import { useRef, useCallback } from 'react'
+import { useRef, useCallback, useEffect } from 'react'
 import { motion } from 'framer-motion'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { Zap, Home as HomeIcon, Building2, Banknote, WifiOff, Wrench, BarChart2, CheckCircle, ArrowRight } from 'lucide-react'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import HeroSection from '../components/HeroSection'
 import ScrollAnimationCanvas from '../components/ScrollAnimationCanvas'
 import OverlayText from '../components/OverlayText'
@@ -24,12 +25,31 @@ const services = [
 const differentiators = ['Same-Week Installation Guarantee', 'In-House MNRE Certified Engineers', '25-Year Panel Performance Warranty', 'Zero-Cost Site Assessment']
 
 export default function Home() {
+  const location = useLocation()
   // Ref-based progress — no re-renders on scroll
   const progressRef = useRef(0)
 
   const handleProgressChange = useCallback((progress) => {
     progressRef.current = progress
   }, [])
+
+  useEffect(() => {
+    // Refresh ScrollTrigger and smooth scroll to hash if present
+    ScrollTrigger.refresh()
+    if (location.hash) {
+      const el = document.querySelector(location.hash)
+      if (el) {
+        const timer = setTimeout(() => {
+          if (window.__lenis) {
+            window.__lenis.scrollTo(el, { offset: -70, duration: 1.2 })
+          } else {
+            el.scrollIntoView({ behavior: 'smooth' })
+          }
+        }, 150)
+        return () => clearTimeout(timer)
+      }
+    }
+  }, [location.hash])
 
   return (
     <motion.div {...pageTransition}>

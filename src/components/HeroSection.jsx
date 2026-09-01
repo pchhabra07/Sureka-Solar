@@ -132,12 +132,23 @@ export default function HeroSection() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.5, delay: 1.2 }}
+          onClick={() => {
+            if (window.__lenis) {
+              window.__lenis.scrollTo('#scroll-animation-container', { duration: 1.5 })
+            } else {
+              document.getElementById('scroll-animation-container')?.scrollIntoView({ behavior: 'smooth' })
+            }
+          }}
           style={{
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             gap: '0.5rem',
+            cursor: 'pointer',
           }}
+          role="button"
+          tabIndex={0}
+          aria-label="Scroll down to animation"
         >
           <span style={{
             fontFamily: "'Inter', sans-serif",
@@ -146,6 +157,7 @@ export default function HeroSection() {
             color: 'rgba(255,255,255,0.45)',
             letterSpacing: '0.15em',
             textTransform: 'uppercase',
+            transition: 'color 0.2s ease',
           }}>
             Scroll to Transform
           </span>

@@ -153,8 +153,16 @@ export default function ScrollAnimationCanvas({ children, onProgressChange }) {
     let lastScrollY = window.scrollY
     let isProgrammatic = false
 
-    // Smooth cubic-bezier easeInOut
-    const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+    // Smooth sinusoidal easeInOut: gentlest peak velocity (1.57x) to keep 24-30fps evenly distributed without sudden acceleration
+    const easeInOutSine = (t) => (1 - Math.cos(Math.PI * t)) / 2
+
+    // Calculates cinema-smooth duration (~22-24fps human eye persistence) based on exact frame count
+    const calculateDuration = (fromP, toP) => {
+      const frameDelta = Math.abs(toP - fromP) * (TOTAL_FRAMES - 1)
+      const targetFps = 22 // 22 frames per second average across the ease curve
+      const duration = frameDelta / targetFps
+      return Math.max(1.7, Math.min(3.0, duration))
+    }
 
     // Scroll handler — uses refs only, no state updates
     const handleScroll = () => {
@@ -216,14 +224,15 @@ export default function ScrollAnimationCanvas({ children, onProgressChange }) {
             }
           }
 
+          const duration = calculateDuration(currentP, targetMilestone)
           const containerTop = container.offsetTop
           const targetY = containerTop + targetMilestone * scrollableHeight
 
           isProgrammatic = true
           if (window.__lenis) {
             window.__lenis.scrollTo(targetY, {
-              duration: 1.6,
-              easing: easeInOutCubic,
+              duration: duration,
+              easing: easeInOutSine,
               onComplete: () => {
                 isProgrammatic = false
               },
@@ -232,7 +241,7 @@ export default function ScrollAnimationCanvas({ children, onProgressChange }) {
             window.scrollTo({ top: targetY, behavior: 'smooth' })
             setTimeout(() => {
               isProgrammatic = false
-            }, 1600)
+            }, duration * 1000)
           }
         }, 90)
       }
@@ -250,7 +259,7 @@ export default function ScrollAnimationCanvas({ children, onProgressChange }) {
         currentFrameRef.current = lerp(
           currentFrameRef.current,
           targetFrameRef.current,
-          0.09
+          0.18
         )
       }
 

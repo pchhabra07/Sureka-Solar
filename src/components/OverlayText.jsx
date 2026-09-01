@@ -220,9 +220,9 @@ export default function OverlayText({ progressRef }) {
               const containerTop = container.offsetTop
               const scrollableHeight = container.offsetHeight - window.innerHeight
               const targetY = containerTop + 0.25 * scrollableHeight
-              const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+              const easeInOutSine = (t) => (1 - Math.cos(Math.PI * t)) / 2
               if (window.__lenis) {
-                window.__lenis.scrollTo(targetY, { duration: 2.8, easing: easeInOutCubic })
+                window.__lenis.scrollTo(targetY, { duration: 2.5, easing: easeInOutSine })
               } else {
                 window.scrollTo({ top: targetY, behavior: 'smooth' })
               }

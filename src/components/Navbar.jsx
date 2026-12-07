@@ -45,7 +45,7 @@ function SolarLogo({ scrolled }) {
         letterSpacing: '-0.01em',
         transition: 'all 0.3s ease',
       }}>
-        Sureka Solar
+        Sureka Energies
       </span>
     </Link>
   )

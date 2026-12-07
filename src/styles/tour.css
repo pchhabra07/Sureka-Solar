@@ -1,0 +1,140 @@
+.rooftop-story {
+  position: relative;
+  height: calc(265vh - var(--mast-height));
+  height: calc(265svh - var(--mast-height));
+  background: #263028;
+}
+
+.rooftop-stage {
+  --travel: 0;
+  position: sticky;
+  top: var(--mast-height);
+  height: calc(100vh - var(--mast-height));
+  height: calc(100svh - var(--mast-height));
+  min-height: 300px;
+  overflow: hidden;
+  isolation: isolate;
+  color: #fffcf2;
+}
+
+.rooftop-visual, .rooftop-scrim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.rooftop-visual { object-fit: cover; object-position: 54% 45%; }
+.rooftop-motion { opacity: 0; }
+.rooftop-stage[data-ready] .rooftop-motion { opacity: 1; }
+.rooftop-scrim {
+  background: linear-gradient(0deg, rgb(12 22 17 / .83), rgb(12 22 17 / .45) 20%, transparent 59%),
+              linear-gradient(48deg, rgb(13 22 17 / .38), transparent 51%);
+}
+.rooftop-layout {
+  position: relative;
+  height: 100%;
+  padding-block: clamp(25px, 4vw, 68px);
+  display: grid;
+  grid-template-columns: 1fr minmax(210px, 270px);
+  align-content: end;
+  align-items: end;
+  column-gap: 28px;
+}
+.rooftop-title h1 {
+  width: fit-content;
+  margin: 0 0 clamp(18px, 2.5vh, 30px);
+  font: 400 clamp(70px, 7.7vw, 139px)/.92 var(--serif);
+  letter-spacing: -.042em;
+  text-wrap: balance;
+  opacity: clamp(0, calc(1.45 - var(--travel) * 2.8), 1);
+  transform: translateY(calc(var(--travel) * -20px));
+}
+.rooftop-title h1 em { display: block; color: #f2e7c5; }
+.film-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 45px;
+  padding: 12px 18px;
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.film-cta:hover { background: #fff; }
+.film-cta svg { transition: transform .22s var(--ease); }
+.film-cta:hover svg { transform: translate(2px,-2px); }
+.rooftop-caption { align-self: end; }
+.rooftop-cue {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.rooftop-meter { height: 2px; margin: 12px 0 9px; background: rgb(255 255 255 / .34); }
+.rooftop-meter span { display: block; height: 100%; background: #f2e7c5; transform-origin: left; transform: scaleX(var(--travel)); }
+.rooftop-caption p { max-width: 28ch; min-height: 2.9em; color: #fffaf0; font-size: 15px; line-height: 1.45; animation: caption-in .26s ease-out; }
+.story-skip {
+  position: absolute;
+  right: 0;
+  top: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 13px;
+  background: #19291fe6;
+  border-radius: 4px;
+  font-size: 13px;
+  opacity: 0;
+}
+.story-skip { pointer-events: none; }
+.story-skip:focus-visible { opacity: 1; pointer-events: auto; }
+.rooftop-stage :focus-visible { outline-color: #fff; }
+
+.rooftop-summary { display: none; }
+.film-unavailable .rooftop-step { display: none; }
+.film-unavailable .rooftop-summary { display: block; }
+.rooftop-story:has(.film-unavailable) { height: auto; }
+.film-unavailable .rooftop-cue, .film-unavailable .rooftop-meter { display: none; }
+
+@keyframes caption-in { from { opacity: 0; transform: translateY(4px); } }
+@media (max-width: 700px) {
+  .rooftop-story { height: calc(235svh - var(--mast-height)); }
+  .rooftop-visual { object-position: 60% 45%; }
+  .rooftop-layout {
+    grid-template-columns: 1fr;
+    padding-block: 24px max(22px, env(safe-area-inset-bottom));
+    row-gap: 24px;
+  }
+  .rooftop-title h1 { font-size: clamp(61px, 12.8vw, 86px); }
+  .rooftop-title h1 em { display: inline; }
+  .rooftop-caption { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: center; }
+  .rooftop-cue { grid-column: 2; grid-row: 2; font-size: 9px; letter-spacing: .08em; }
+  .rooftop-meter { grid-column: 1/-1; margin: 0 0 10px; }
+  .rooftop-caption p { font-size: 13px; min-height: 2.9em; max-width: 33ch; }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .rooftop-stage { min-height: 0; }
+  .rooftop-layout { padding-block: 14px; grid-template-columns: 1fr minmax(150px, 26%); }
+  .rooftop-title h1 { margin-bottom: 11px; font-size: clamp(32px, 9vh, 52px); }
+  .rooftop-title h1 em { display: inline; }
+  .rooftop-caption { display: block; }
+  .rooftop-caption p { min-height: 0; }
+  .rooftop-meter { margin: 6px 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rooftop-story { height: auto; }
+  .rooftop-stage { position: relative; top: auto; }
+  .rooftop-step, .rooftop-cue, .rooftop-meter { display: none; }
+  .rooftop-summary { display: block; }
+}
+@media (orientation: portrait) {
+  .rooftop-visual { object-position: 50% 53%; }
+}

@@ -164,7 +164,7 @@ export default function OverlayText({ progressRef }) {
               letterSpacing: '0.05em',
             }}
           >
-            Sureka Solar Energy
+            Sureka Energies
           </span>
         </div>
 

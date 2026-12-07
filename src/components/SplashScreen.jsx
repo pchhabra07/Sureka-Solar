@@ -72,7 +72,7 @@ export default function SplashScreen({ onComplete }) {
               transition={{ duration: 0.5, delay: 0.4 }}
               style={{ fontFamily: "'Clash Display', sans-serif", fontSize: '2rem', fontWeight: 600, color: '#0F1D2F', letterSpacing: '-0.02em' }}
             >
-              Sureka Solar
+              Sureka Energies
             </motion.span>
           </motion.div>
           <motion.p

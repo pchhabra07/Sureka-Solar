@@ -3,10 +3,10 @@ import { motion, useInView } from 'framer-motion'
 import { Star, Quote } from 'lucide-react'
 
 const testimonials = [
-  { name: 'Rajesh Sharma', city: 'Gurugram', rating: 5, quote: 'Sureka Solar transformed our home energy costs. The installation was done in just 3 days, and our electricity bill dropped by 85%.' },
-  { name: 'Priya Mehta', city: 'Pune', rating: 5, quote: 'We chose Sureka Solar for our 50 kW commercial rooftop project. From site assessment to commissioning, everything was seamless.' },
+  { name: 'Rajesh Sharma', city: 'Gurugram', rating: 5, quote: 'Sureka Energies transformed our home energy costs. The installation was done in just 3 days, and our electricity bill dropped by 85%.' },
+  { name: 'Priya Mehta', city: 'Pune', rating: 5, quote: 'We chose Sureka Energies for our 50 kW commercial rooftop project. From site assessment to commissioning, everything was seamless.' },
   { name: 'Vikram Choudhary', city: 'Jaipur', rating: 5, quote: 'The financing options made solar accessible for us. Zero upfront cost and we started saving from month one.' },
-  { name: 'Ananya Krishnan', city: 'Bengaluru', rating: 4, quote: 'Impressed by the net metering consultation service. Sureka Solar handled all the paperwork with BESCOM efficiently.' },
+  { name: 'Ananya Krishnan', city: 'Bengaluru', rating: 4, quote: 'Impressed by the net metering consultation service. Sureka Energies handled all the paperwork with BESCOM efficiently.' },
   { name: 'Suresh Patel', city: 'Ahmedabad', rating: 5, quote: 'Our off-grid farmhouse system works flawlessly even during Gujarat summers. Reliable battery backup for over 2 years.' },
 ]
 

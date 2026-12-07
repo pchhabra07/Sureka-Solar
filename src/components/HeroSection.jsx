@@ -76,7 +76,7 @@ export default function HeroSection() {
             color: '#f5b942',
             letterSpacing: '0.05em',
           }}>
-            Sureka Solar Energy
+            Sureka Energies
           </span>
         </motion.div>
 

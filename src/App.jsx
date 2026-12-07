@@ -1,122 +1,36 @@
-import React, { Suspense, lazy, useState, useEffect, useCallback } from 'react'
-import { Routes, Route, useLocation } from 'react-router-dom'
-import { AnimatePresence } from 'framer-motion'
-import Navbar from './components/Navbar'
+import { useEffect, useState } from 'react'
+import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { Menu, X } from 'lucide-react'
+import Brand from './components/Brand'
 import Footer from './components/Footer'
-import SplashScreen from './components/SplashScreen'
-import { SmoothScrollProvider } from './components/SmoothScroll'
+import { company } from './company'
+import Home from './pages/Home'
+import About from './pages/About'
+import Contact from './pages/Contact'
 
-const Home = lazy(() => import('./pages/Home'))
-const About = lazy(() => import('./pages/About'))
-const Contact = lazy(() => import('./pages/Contact'))
-const News = lazy(() => import('./pages/News'))
-
-function PageLoader() {
-  return (
-    <div style={{
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      minHeight: '60vh',
-    }}>
-      <div style={{
-        width: 40,
-        height: 40,
-        border: '3px solid rgba(20, 184, 158, 0.2)',
-        borderTopColor: '#00D4AA',
-        borderRadius: '50%',
-        animation: 'spin 0.8s linear infinite',
-      }} />
-      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-    </div>
-  )
-}
-
-function CustomCursor() {
-  const moveCursor = useCallback((e) => {
-    const cursor = document.getElementById('custom-cursor')
-    if (!cursor) return
-    cursor.style.left = e.clientX + 'px'
-    cursor.style.top = e.clientY + 'px'
-    cursor.classList.add('visible')
-  }, [])
-
-  const handleHoverStart = useCallback(() => {
-    const cursor = document.getElementById('custom-cursor')
-    if (cursor) cursor.classList.add('hovering')
-  }, [])
-
-  const handleHoverEnd = useCallback(() => {
-    const cursor = document.getElementById('custom-cursor')
-    if (cursor) cursor.classList.remove('hovering')
-  }, [])
-
-  useEffect(() => {
-    // Only on desktop
-    if (window.matchMedia('(pointer: fine)').matches) {
-      window.addEventListener('mousemove', moveCursor)
-
-      const addHoverListeners = () => {
-        document.querySelectorAll('a, button, input, textarea, select, [role="button"]').forEach(el => {
-          el.addEventListener('mouseenter', handleHoverStart)
-          el.addEventListener('mouseleave', handleHoverEnd)
-        })
-      }
-
-      addHoverListeners()
-      const observer = new MutationObserver(addHoverListeners)
-      observer.observe(document.body, { childList: true, subtree: true })
-
-      return () => {
-        window.removeEventListener('mousemove', moveCursor)
-        observer.disconnect()
-      }
-    }
-  }, [moveCursor, handleHoverStart, handleHoverEnd])
-
-  if (typeof window !== 'undefined' && !window.matchMedia('(pointer: fine)').matches) {
-    return null
-  }
-
-  return <div id="custom-cursor" />
+function Navigation() {
+  const [open, setOpen] = useState(false)
+  const close = () => setOpen(false)
+  return <header className="mast"><div className="shell mast-inner">
+    <Brand />
+    <button className="menu-toggle" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="primary-nav" onClick={() => setOpen(!open)}>{open ? <X/> : <Menu/>}</button>
+    <nav id="primary-nav" aria-label="Main navigation" className={open ? 'nav open' : 'nav'} onClick={close} onKeyDown={event => { if (event.key === 'Escape') { close(); document.querySelector('.menu-toggle')?.focus() } }}>
+      <NavLink end to="/">Home</NavLink><NavLink to="/about">About us</NavLink>
+      <NavLink className="btn nav-action" to="/contact">Talk to us</NavLink>
+    </nav>
+  </div></header>
 }
 
 export default function App() {
-  const location = useLocation()
-  const [showSplash, setShowSplash] = useState(true)
-
+  const { pathname, hash, search } = useLocation()
   useEffect(() => {
-    // Scroll to top on route change
-    if (window.__lenis) {
-      window.__lenis.scrollTo(0, { immediate: true })
-    } else {
-      window.scrollTo(0, 0)
-    }
-  }, [location.pathname])
-
-  return (
-    <SmoothScrollProvider>
-      <CustomCursor />
-      {showSplash ? (
-        <SplashScreen onComplete={() => setShowSplash(false)} />
-      ) : (
-        <>
-          <Navbar />
-          <main>
-            <AnimatePresence mode="wait">
-              <Suspense fallback={<PageLoader />}>
-                <Routes location={location} key={location.pathname}>
-                  <Route path="/" element={<Home />} />
-                  <Route path="/about" element={<About />} />
-                  <Route path="/contact" element={<Contact />} />
-                  <Route path="/news" element={<News />} />
-                </Routes>
-              </Suspense>
-            </AnimatePresence>
-          </main>
-          <Footer />
-        </>
-      )}
-    </SmoothScrollProvider>
-  )
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView()
+    else window.scrollTo({ top: 0, behavior: 'instant' })
+    const title = {'/':'Rooftop Solar','/about':'About Us','/contact':'Contact Us'}
+    document.title = company.name + ' | ' + (title[pathname] || 'Page not found')
+  }, [pathname,hash,search])
+  return <><a className="skip" href="#content">Skip to content</a><Navigation key={pathname}/>
+    <main id="content"><Routes><Route path="/" element={<Home/>}/><Route path="/about" element={<About/>}/><Route path="/news" element={<Navigate to="/" replace/>}/><Route path="/contact" element={<Contact/>}/><Route path="*" element={<section className="shell page"><h1>Page not found</h1><Link to="/">Return home</Link></section>}/></Routes></main>
+    <Footer />
+  </>
 }

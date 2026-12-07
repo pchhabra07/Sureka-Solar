@@ -1,71 +1,126 @@
-// Keep a small decoded window around the playhead. An old network response can
-// help fill a gap, but must never pull the image away from the current target.
+// Each sheet contains nonconsecutive film frames. The small overview covers
+// the whole shot first; subsequent sheets fill the gaps, including in reverse.
 export function createScrubFrames(canvas, portrait, onReady, onError) {
-  const family = portrait ? 'portrait' : 'scroll'
+  const base = '/house/scrub/' + (portrait ? 'portrait' : 'scroll') + '/'
   const count = portrait ? 96 : 64
-  const images = new Map()
-  const pending = new Set()
-  const missing = new Set()
+  const tiles = Array(count).fill(null)
   const context = canvas.getContext('2d', { alpha: false })
-  canvas.width = portrait ? 720 : 1280
-  canvas.height = portrait ? 1280 : 720
+  const pending = new Set()
   let alive = true
   let target = 0
-  let shown = -1
-  let direction = 1
+  let painted = null
+  let sharp = null
+  let loadingSharp = false
+  let settled = false
+  let nextSheet = 0
+  let inFlight = false
+  let moved = false
+  let ready = false
+  let repaint = 0
+  let timer = 0
+
+  async function load(file) {
+    const image = new Image()
+    image.decoding = 'async'
+    pending.add(image)
+    image.src = base + file
+    try {
+      await image.decode()
+      return alive ? image : null
+    } catch {
+      return null
+    } finally {
+      pending.delete(image)
+    }
+  }
 
   function paint() {
-    let best = shown
-    for (const index of images.keys()) {
-      if (best < 0 || Math.abs(index - target) < Math.abs(best - target)) best = index
+    repaint = 0
+    let best = sharp
+    for (const tile of tiles) {
+      if (tile && (!best || Math.abs(tile.index - target) < Math.abs(best.index - target))) best = tile
     }
-    if (best < 0 || best === shown) return
-    context.drawImage(images.get(best), 0, 0, canvas.width, canvas.height)
-    shown = best
-    onReady()
+    if (!best || painted === best) return
+    const { image, x, y, width, height } = best
+    if (width !== canvas.width || height !== canvas.height) {
+      canvas.width = width
+      canvas.height = height
+    }
+    context.drawImage(image, x, y, width, height, 0, 0, width, height)
+    painted = best
+    if (!ready) { ready = true; onReady() }
   }
 
-  function fill() {
-    const offsets = [0, 1, 2, -1, 3, 4, -2]
-    for (const offset of offsets) {
-      if (pending.size >= 3) break
-      const index = target + offset * direction
-      if (index < 0 || index >= count || images.has(index) || pending.has(index) || missing.has(index)) continue
-      pending.add(index)
-      const img = new Image()
-      img.onload = () => {
-        if (!alive) return
-        pending.delete(index)
-        images.set(index, img)
-        paint()
-        if (images.size > 14) {
-          const farthest = [...images.keys()].sort((a, b) => Math.abs(b - target) - Math.abs(a - target))[0]
-          images.delete(farthest)
-        }
-        fill()
-      }
-      img.onerror = () => {
-        if (!alive) return
-        pending.delete(index)
-        missing.add(index)
-        fill()
-        if (!pending.size && shown < 0) onError()
-      }
-      img.src = '/house/scrub/' + family + '/' + index + '.webp'
+  function schedulePaint() {
+    if (alive && !repaint) repaint = requestAnimationFrame(paint)
+  }
+
+  async function sharpen() {
+    if (!alive || loadingSharp || sharp?.index === target) return
+    loadingSharp = true
+    const index = target
+    const image = await load(index + '.webp')
+    loadingSharp = false
+    if (!alive) return
+    if (image && index === target) {
+      sharp = { index, image, x: 0, y: 0, width: image.width, height: image.height }
+      schedulePaint()
+    } else if (index !== target && settled) {
+      sharpen()
+    } else if (!image && !ready && !inFlight && nextSheet === order.length) {
+      onError()
     }
   }
 
+  const order = ['overview', 0, 2, 1, 3]
+  async function loadNextSheet() {
+    if (!alive || inFlight || nextSheet >= order.length) return
+    const layer = order[nextSheet++]
+    inFlight = true
+    const overview = layer === 'overview'
+    const image = await load(overview ? 'overview.webp' : 'strip-' + layer + '.webp')
+    inFlight = false
+    if (!alive) return
+    if (image) {
+      const stride = overview ? 8 : 4
+      const indices = []
+      for (let i = overview ? 0 : layer; i < count; i += stride) indices.push(i)
+      if (overview) indices.push(count - 1)
+      const width = image.width / 4
+      const height = image.height / Math.ceil(indices.length / 4)
+      indices.forEach((index, slot) => {
+        tiles[index] = { index, image, width, height, x: (slot % 4) * width, y: Math.floor(slot / 4) * height }
+      })
+      schedulePaint()
+    }
+    // Warm the even frames first. Fetch the remaining detail once the visitor scrolls.
+    if (moved || nextSheet === 1 || !image) loadNextSheet()
+    if (!image && nextSheet === order.length && !inFlight && !ready) sharpen()
+  }
+
+  loadNextSheet()
   return {
     seek(progress) {
       const next = Math.round(progress * (count - 1))
-      if (next !== target) direction = Math.sign(next - target)
+      if (next === target && (timer || settled)) return
+      moved ||= next !== target
       target = next
-      paint()
-      fill()
+      settled = false
+      schedulePaint()
+      if (moved) loadNextSheet()
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        settled = true
+        sharpen()
+      }, 150)
     },
     dispose() {
       alive = false
-      images.clear()
+      cancelAnimationFrame(repaint)
+      clearTimeout(timer)
+      for (const image of pending) image.removeAttribute('src')
+      tiles.fill(null)
+      painted = sharp = null
     },
   }
 }

@@ -27,7 +27,9 @@
 
 .rooftop-visual { object-fit: cover; object-position: 54% 45%; }
 .rooftop-motion { opacity: 0; }
-.rooftop-stage[data-ready] .rooftop-motion { opacity: 1; }
+.rooftop-frames { visibility: hidden; }
+.rooftop-stage[data-ready]:not([data-frames]) .rooftop-motion { opacity: 1; }
+.rooftop-stage[data-ready][data-frames] .rooftop-frames { visibility: visible; }
 .rooftop-scrim {
   background: linear-gradient(0deg, rgb(12 22 17 / .83), rgb(12 22 17 / .45) 20%, transparent 59%),
               linear-gradient(48deg, rgb(13 22 17 / .38), transparent 51%);
@@ -106,7 +108,7 @@
 
 @keyframes caption-in { from { opacity: 0; transform: translateY(4px); } }
 @media (max-width: 700px) {
-  .rooftop-story { height: calc(235svh - var(--mast-height)); }
+  .rooftop-story { height: calc(270svh - var(--mast-height)); }
   .rooftop-visual { object-position: 60% 45%; }
   .rooftop-layout {
     grid-template-columns: 1fr;

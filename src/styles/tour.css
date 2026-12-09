@@ -94,10 +94,9 @@
   background: #19291fe6;
   border-radius: 4px;
   font-size: 13px;
-  opacity: 0;
+  min-height: 44px;
 }
-.story-skip { pointer-events: none; }
-.story-skip:focus-visible { opacity: 1; pointer-events: auto; }
+.story-skip:hover { text-decoration: underline; }
 .rooftop-stage :focus-visible { outline-color: #fff; }
 
 .rooftop-summary { display: none; }

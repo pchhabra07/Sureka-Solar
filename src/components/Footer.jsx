@@ -35,7 +35,7 @@ export default function Footer() {
           <h2>Already have rooftop solar?</h2>
           <p>Tell us where your system is installed and what needs attention.</p>
         </div>
-        <Link to="/contact?type=Cleaning%20and%20maintenance">Ask about maintenance <ArrowUpRight size={16} aria-hidden="true" /></Link>
+        <Link to="/contact?type=cleaning-and-maintenance">Ask about maintenance <ArrowUpRight size={16} aria-hidden="true" /></Link>
       </section>
       <div className="footer-base">
         <small>© {new Date().getFullYear()} {company.name}</small>

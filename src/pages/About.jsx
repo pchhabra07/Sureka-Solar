@@ -16,7 +16,16 @@ export default function About() {
       </div>
     </section>
 
-    <section className="about-row scheme-row" id="pm-surya-ghar">
+    <section className="about-row">
+      <h2>From enquiry to quote</h2>
+      <div className="about-copy">
+        <p><strong>Enquiry.</strong> Tell us where the building is and roughly how much electricity it uses each month.</p>
+        <p><strong>Site survey.</strong> A survey checks usable roof space, shade, access and the existing electrical setup.</p>
+        <p><strong>Quote.</strong> Review the proposed system size, equipment, installation work and price before deciding whether to go ahead.</p>
+      </div>
+    </section>
+
+    <section className="about-row scheme-row" id="pm-surya-ghar" tabIndex={-1}>
       <h2>PM Surya Ghar</h2>
       <div className="about-copy">
         <p>PM Surya Ghar: Muft Bijli Yojana offers central financial assistance to eligible households installing grid-connected rooftop solar in India.</p>

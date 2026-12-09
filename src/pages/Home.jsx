@@ -30,7 +30,7 @@ export default function Home() {
               <div className="service-panel" id={id} inert={!expanded} aria-hidden={!expanded}>
                 <div>
                   <p>{body}</p>
-                  <Link className="text-link" to={'/contact?type=' + encodeURIComponent(label)}>Discuss this system</Link>
+                  <Link className="text-link" to={'/contact?type=' + label.toLowerCase().replaceAll(' ', '-')}>Discuss this system</Link>
                 </div>
               </div>
             </div>

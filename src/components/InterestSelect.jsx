@@ -4,7 +4,9 @@ import { Check, ChevronDown } from 'lucide-react'
 const interests = ['Residential solar', 'Commercial solar', 'Industrial solar', 'Cleaning and maintenance', 'General enquiry']
 
 export default function InterestSelect({ initialValue, onChange }) {
-  const initialIndex = Math.max(0, interests.indexOf(initialValue))
+  const slug = value => value.trim().toLowerCase().replace(/\s+/g, '-')
+  const match = interests.findIndex(interest => slug(interest) === slug(initialValue ?? interests[0]))
+  const initialIndex = match < 0 ? interests.indexOf('General enquiry') : match
   const [selected, setSelected] = useState(initialIndex)
   const [active, setActive] = useState(initialIndex)
   const [open, setOpen] = useState(false)
@@ -112,10 +114,15 @@ export default function InterestSelect({ initialValue, onChange }) {
       aria-labelledby={id + '-label'} aria-expanded={open} aria-controls={id + '-list'}
       aria-haspopup="listbox" aria-activedescendant={open ? optionId(active) : undefined}
       onKeyDown={handleKey} onBlur={() => setOpen(false)}
-      onClick={() => { setActive(selected); setOpen(!open) }}>
+      onClick={event => {
+        event.currentTarget.focus({ preventScroll: true })
+        setActive(selected)
+        setOpen(!open)
+      }}>
       {interests[selected]} <ChevronDown size={18} aria-hidden="true" />
     </button>
-    <ul ref={list} id={id + '-list'} className="interest-options" role="listbox" aria-labelledby={id + '-label'} hidden={!open}>
+    <ul ref={list} id={id + '-list'} className="interest-options" role="listbox"
+      aria-labelledby={id + '-label'} aria-hidden={!open} inert={!open}>
       {interests.map((interest, index) => <li key={interest} id={optionId(index)} role="option"
         aria-selected={selected === index} data-active={active === index}
         onPointerMove={() => setActive(index)}

@@ -1,126 +1,139 @@
-// Each sheet contains nonconsecutive film frames. The small overview covers
-// the whole shot first; subsequent sheets fill the gaps, including in reverse.
-export function createScrubFrames(canvas, portrait, onReady, onError) {
+const framesPerSheet = 8
+const columns = 4
+
+// Keep the frames around the playhead decoded. Adjacent frames share a small
+// sheet so the next scroll position usually needs only a canvas draw.
+export function createScrubFrames(canvas, portrait, setVisible, onError) {
+  const context = canvas?.getContext('2d', { alpha: false })
+  if (!context) {
+    onError()
+    return null
+  }
   const base = '/house/scrub/' + (portrait ? 'portrait' : 'scroll') + '/'
   const count = portrait ? 96 : 64
-  const tiles = Array(count).fill(null)
-  const context = canvas.getContext('2d', { alpha: false })
-  const pending = new Set()
+  const sheets = new Map()
+  let target = -1
+  let direction = 1
+  let drawnImage = null
+  let drawnIndex = -1
+  let exact = null
+  let sharpTimer = 0
+  let exactFailed = false
   let alive = true
-  let target = 0
-  let painted = null
-  let sharp = null
-  let loadingSharp = false
-  let settled = false
-  let nextSheet = 0
-  let inFlight = false
-  let moved = false
-  let ready = false
-  let repaint = 0
-  let timer = 0
 
-  async function load(file) {
+  function load(file, priority = 'auto') {
     const image = new Image()
     image.decoding = 'async'
-    pending.add(image)
-    image.src = base + file
-    try {
-      await image.decode()
-      return alive ? image : null
-    } catch {
-      return null
-    } finally {
-      pending.delete(image)
-    }
+    image.fetchPriority = priority
+    image.src = base + file + '.webp'
+    return image
   }
 
-  function paint() {
-    repaint = 0
-    let best = sharp
-    for (const tile of tiles) {
-      if (tile && (!best || Math.abs(tile.index - target) < Math.abs(best.index - target))) best = tile
-    }
-    if (!best || painted === best) return
-    const { image, x, y, width, height } = best
-    if (width !== canvas.width || height !== canvas.height) {
+  function draw(image, index, slot, width, height) {
+    if (image === drawnImage && index === drawnIndex) return
+    if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width
       canvas.height = height
     }
-    context.drawImage(image, x, y, width, height, 0, 0, width, height)
-    painted = best
-    if (!ready) { ready = true; onReady() }
+    context.drawImage(image, (slot % columns) * width, Math.floor(slot / columns) * height,
+      width, height, 0, 0, width, height)
+    if (!drawnImage) setVisible(true)
+    drawnIndex = index
+    drawnImage = image
   }
 
-  function schedulePaint() {
-    if (alive && !repaint) repaint = requestAnimationFrame(paint)
+  function paintNearest() {
+    if (target === 0) return
+    let nearest
+    let distance = Infinity
+    for (const [group, sheet] of sheets) {
+      if (!sheet.ready) continue
+      const first = group * framesPerSheet
+      const index = Math.min(first + framesPerSheet - 1, Math.max(first, target))
+      if (Math.abs(index - target) < distance) {
+        nearest = { image: sheet.image, index, slot: index - first }
+        distance = Math.abs(index - target)
+      }
+    }
+    // Keep the full-size still when a prefetched sheet finishes after settling.
+    if (nearest && !(drawnIndex === target && drawnImage === exact)) {
+      const { image, index, slot } = nearest
+      draw(image, index, slot, image.naturalWidth / columns, image.naturalHeight / 2)
+    }
   }
 
-  async function sharpen() {
-    if (!alive || loadingSharp || sharp?.index === target) return
-    loadingSharp = true
+  function checkFailure() {
+    if (!drawnImage && exactFailed && sheets.get(Math.floor(target / framesPerSheet))?.failed) onError()
+  }
+
+  function requestSheet(group, priority) {
+    if (group < 0 || group >= count / framesPerSheet) return
+    const existing = sheets.get(group)
+    if (existing) {
+      if (!existing.ready && priority === 'high') existing.image.fetchPriority = priority
+      return
+    }
+    const image = load('sequence-' + group, priority)
+    const sheet = { image, ready: false, failed: false }
+    sheets.set(group, sheet)
+    image.decode().then(() => {
+      if (sheets.get(group) !== sheet) return
+      sheet.ready = true
+      paintNearest()
+      if (group === Math.floor(target / framesPerSheet)) requestSheet(group + direction, 'low')
+    }, () => {
+      if (sheets.get(group) !== sheet) return
+      sheet.failed = true
+      checkFailure()
+    })
+  }
+
+  function sharpen() {
     const index = target
-    const image = await load(index + '.webp')
-    loadingSharp = false
-    if (!alive) return
-    if (image && index === target) {
-      sharp = { index, image, x: 0, y: 0, width: image.width, height: image.height }
-      schedulePaint()
-    } else if (index !== target && settled) {
-      sharpen()
-    } else if (!image && !ready && !inFlight && nextSheet === order.length) {
-      onError()
-    }
+    const image = load(index)
+    exact = image
+    image.decode().then(() => {
+      if (alive && exact === image) draw(image, index, 0, image.naturalWidth, image.naturalHeight)
+    }, () => {
+      if (!alive || exact !== image) return
+      exactFailed = true
+      checkFailure()
+    })
   }
 
-  const order = ['overview', 0, 2, 1, 3]
-  async function loadNextSheet() {
-    if (!alive || inFlight || nextSheet >= order.length) return
-    const layer = order[nextSheet++]
-    inFlight = true
-    const overview = layer === 'overview'
-    const image = await load(overview ? 'overview.webp' : 'strip-' + layer + '.webp')
-    inFlight = false
-    if (!alive) return
-    if (image) {
-      const stride = overview ? 8 : 4
-      const indices = []
-      for (let i = overview ? 0 : layer; i < count; i += stride) indices.push(i)
-      if (overview) indices.push(count - 1)
-      const width = image.width / 4
-      const height = image.height / Math.ceil(indices.length / 4)
-      indices.forEach((index, slot) => {
-        tiles[index] = { index, image, width, height, x: (slot % 4) * width, y: Math.floor(slot / 4) * height }
-      })
-      schedulePaint()
-    }
-    // Warm the even frames first. Fetch the remaining detail once the visitor scrolls.
-    if (moved || nextSheet === 1 || !image) loadNextSheet()
-    if (!image && nextSheet === order.length && !inFlight && !ready) sharpen()
-  }
-
-  loadNextSheet()
   return {
     seek(progress) {
       const next = Math.round(progress * (count - 1))
-      if (next === target && (timer || settled)) return
-      moved ||= next !== target
+      if (next === target) return
+      direction = next > target ? 1 : -1
       target = next
-      settled = false
-      schedulePaint()
-      if (moved) loadNextSheet()
-      clearTimeout(timer)
-      timer = setTimeout(() => {
-        settled = true
-        sharpen()
-      }, 150)
+      const group = Math.floor(target / framesPerSheet)
+      for (const [key, sheet] of sheets) {
+        if (Math.abs(key - group) <= 1) continue
+        sheets.delete(key)
+        if (!sheet.ready) sheet.image.removeAttribute('src')
+      }
+      clearTimeout(sharpTimer)
+      exact?.removeAttribute('src')
+      exact = null
+      exactFailed = false
+      if (target === 0 && drawnImage) {
+        setVisible(false)
+        drawnImage = null
+        drawnIndex = -1
+      }
+      requestSheet(group, 'high')
+      if (drawnImage || sheets.get(group).ready) requestSheet(group + direction, 'low')
+      paintNearest()
+      if (next !== 0) sharpTimer = setTimeout(sharpen, 220)
     },
     dispose() {
       alive = false
-      cancelAnimationFrame(repaint)
-      clearTimeout(timer)
-      for (const image of pending) image.removeAttribute('src')
-      tiles.fill(null)
-      painted = sharp = null
+      clearTimeout(sharpTimer)
+      exact?.removeAttribute('src')
+      for (const { image } of sheets.values()) image.removeAttribute('src')
+      sheets.clear()
+      drawnImage = exact = null
     },
   }
 }
